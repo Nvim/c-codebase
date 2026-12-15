@@ -9,7 +9,7 @@
 #include <graphics/graphics.h>
 #include <platform/platform.h>
 
-#include <vma/vk_mem_alloc.h>
+#include <vk_mem_alloc.h>
 #include <vulkan/vulkan.h>
 
 ARRAY_DEFINE_TYPE(VkImage, vk_image_array)

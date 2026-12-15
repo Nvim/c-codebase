@@ -698,7 +698,8 @@ vk_image_pool_handle vk_create_2d_image(vk_api_state* state, VkExtent2D extent,
 	VkImage img;
 	VmaAllocationCreateInfo alloc_info = {0};
 	{ // TODO
-		alloc_info.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+		alloc_info.usage = VMA_MEMORY_USAGE_AUTO;
+		alloc_info.minAlignment = 0;
 	}
 	VmaAllocation alloc;
 

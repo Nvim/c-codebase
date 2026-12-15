@@ -11,7 +11,7 @@
 #include <strings/path.h>
 
 #include <string.h>
-#include <vma/vk_mem_alloc.h>
+#include <vk_mem_alloc.h>
 
 ARRAY_DEFINE_TYPE(VkPhysicalDevice, vk_physical_device_array)
 ARRAY_DEFINE_TYPE(VkQueueFamilyProperties2, vk_qf_props_array)
