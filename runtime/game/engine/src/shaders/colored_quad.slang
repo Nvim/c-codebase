@@ -72,9 +72,21 @@ Vertex_Out vertMain(uint vertexID : SV_VulkanVertexID, uint instanceId: SV_Vulka
 	float4x4 view = constants.uniform.view_from_world;
 	float4 baseCoord = float4(Quad[vertexID], float2(1.f));
 
-	float4x4 model = mul(translatePosition(item.pos), scaleMatrix(item.size));
-	float4x4 viewproj = mul(proj, view);
-	float4x4 mvp = mul(viewproj, model);
+	if(item.texture_index == -1) {
+		float4x4 model = mul(translatePosition(item.pos), scaleMatrix(item.size));
+		float4x4 viewproj = mul(proj, view);
+		float4x4 mvp = mul(viewproj, model);
+		ret.pos = mul(mvp, baseCoord);
+	} else {
+		float scale = 0.001f / 2.f;
+		float2 offset = float2(item.size.x, item.size.y);
+		offset *= scale;
+
+		float2 fact = baseCoord.xy * 2.f; // baseCoord in range [-1, 1]
+		offset *= fact;
+		ret.pos = float4(item.pos + offset, float2(1.f));
+		ret.pos = ret.pos * 2.f - 1.f;
+	}
 
 	// uv trick works for coords in range [0, 1]
 	float2 base = baseCoord.xy + .5f;
@@ -82,7 +94,6 @@ Vertex_Out vertMain(uint vertexID : SV_VulkanVertexID, uint instanceId: SV_Vulka
 
 	ret.texture_index = item.texture_index;
 	ret.sampler_index = item.sampler_index;
-	ret.pos = mul(mvp, baseCoord);
 	ret.color = item.color;
 	return ret;
 }

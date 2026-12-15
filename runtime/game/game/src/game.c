@@ -1,6 +1,7 @@
 #include <core/log.h>
 #include <engine/engine_api.h>
 #include <engine/game_api.h>
+#include <math.h>
 #include <strings/string.h>
 
 #include <stdbool.h>
@@ -154,7 +155,7 @@ static void game_draw(renderer_packet* out) {
 	renderer_ui_item* ui = NULL;
 	ASSERT(renderer_ui_item_array_at(out->ui_items, &ui, 0));
 	{
-		ui->position = (vec2){{30.f, 30.f}};
+		ui->position = (vec2){{.1f, .1f}};
 		ui->space = RENDERER_SPACE_WORLD;
 		ui->msg = msg;
 	}

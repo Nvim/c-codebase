@@ -713,11 +713,11 @@ static bool _draw_text(renderer* renderer, renderer_ui_item* item) {
 	uint32_t char_height = info.glyph_size.y + (info.pad_y * 2);
 
 	uint32_t cols = renderer->font_atlas_size.width / char_width;
-	uint32_t x = item->position.x;
-	uint32_t y = item->position.y;
+	float x = item->position.x;
+	float y = item->position.y;
 
 	string text = item->msg;
-	float scale = 1.f; // todo
+	float scale = .001f; // todo
 
 	char c;
 	for (uint64_t i = 0; i < text.len; ++i) {
@@ -732,8 +732,7 @@ static bool _draw_text(renderer* renderer, renderer_ui_item* item) {
 
 		if (c == '\n') {
 			x = item->position.x;
-			y = item->position.y -
-				info.glyph_size.y * scale; // [TODO]: figure this out
+			y = item->position.y + scale * info.glyph_size.y;
 			continue;
 		} else if (c < info.first_char || c > info.last_char) {
 				LOG_WARN("char isn't in atlas: %c (%u)", c, c); // clang-format-ignore
@@ -755,18 +754,16 @@ static bool _draw_text(renderer* renderer, renderer_ui_item* item) {
 		float u1 = u1u / (float)renderer->font_atlas_size.width;
 		float v1 = v1u / (float)renderer->font_atlas_size.height;
 
-		x += 10.f;
-
 		internal->pos = (vec2){{x, y}};
 		internal->texture_index = renderer->font_atlas_binding;
 		internal->sampler_index = renderer->font_sampler_binding;
-		internal->size = (vec2){{10.f, 10.f}};
-		// TODO: figure out if all uvs need Y flipped or only this one
-		internal->uv0 = (vec2){{u0, v1}};
-		internal->uv1 = (vec2){{u1, v0}};
+		internal->size = info.glyph_size;
+		internal->uv0 = (vec2){{u0, v0}};
+		internal->uv1 = (vec2){{u1, v1}};
 
 		renderer->draw_count++;
 		renderer->cur_pass.draw_count++;
+		x += scale * info.glyph_size.x;
 	}
 	return true;
 }
