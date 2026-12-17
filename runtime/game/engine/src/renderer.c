@@ -531,6 +531,9 @@ bool renderer_begin_pass(renderer* renderer, camera_2d_handle camera) {
 
 	// [NOTE]: pass index is incremented after ending, so 1st pass is #0
 	// renderer->cur_pass.index++;
+	gpu_image_extent target_extent = gpu->get_framebuffer_extent(gpu);
+	renderer->cur_pass.render_target = frame->framebuffer_view;
+	renderer->cur_pass.render_target_extent = target_extent;
 
 	return true;
 }
@@ -728,9 +731,7 @@ static bool _draw_text(renderer* renderer, renderer_ui_item* item) {
 
 	vec2 char_size_screen = {0};
 	if (item->space == RENDERER_SPACE_UV) {
-		gpu_image fb = renderer->cur_frame->framebuffer;
-		gpu_image_extent extent =
-			renderer->gpu->get_image_extent(renderer->gpu, fb);
+		gpu_image_extent extent = renderer->cur_pass.render_target_extent;
 
 		/**
 		 * [NOTE]: Only consider height and deduce width based on font atlas
@@ -803,7 +804,6 @@ bool renderer_draw_ui(renderer* renderer, renderer_ui_item_array items,
 		LOG_ERR("invalid frame state %d", _frame_state);
 		return false;
 	}
-	gpu_api* gpu = renderer->gpu;
 
 	for (uint64_t i = 0; i < draw_count; ++i) {
 		renderer_ui_item* external = NULL;
@@ -812,14 +812,6 @@ bool renderer_draw_ui(renderer* renderer, renderer_ui_item_array items,
 		if (!external) {
 			LOG_ERR("couldn't get draw_item #%u", i);
 			return false;
-		}
-
-		if (external->space == RENDERER_SPACE_UV) {
-			// [TODO]: use the pass's render target instead
-			gpu_image fb = renderer->cur_frame->framebuffer;
-			UNUSED gpu_image_extent extent = gpu->get_image_extent(gpu, fb);
-
-			// convert [0;1] to world space
 		}
 
 		_draw_text(renderer, external);

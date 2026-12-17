@@ -29,7 +29,9 @@ typedef struct render_pass {
 	renderer_uniform_data uniform;
 	uint32_t first_instance;
 	uint32_t draw_count;
-	// pipeline, render target, viewport & scissor things?
+	gpu_image_view render_target;
+	gpu_image_extent render_target_extent;
+	// pipeline, viewport & scissor things?
 } render_pass;
 
 typedef struct internal_draw_item {
