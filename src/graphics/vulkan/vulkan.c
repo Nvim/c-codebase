@@ -2061,6 +2061,7 @@ gpu_image_view vulkan_create_image_view(gpu_api* self, gpu_image_view_ci* ci) {
 		view_ci.viewType = view_type;
 		view_ci.format = vk_img->format;
 		view_ci.subresourceRange = range;
+		view_ci.components = gpu_to_vk_color_mapping(ci->color_remap);
 	}
 
 	VkImageView view = {0};

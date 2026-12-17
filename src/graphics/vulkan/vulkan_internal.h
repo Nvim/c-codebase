@@ -558,4 +558,8 @@ VkClearColorValue gpu_to_vk_color(gpu_color col);
 
 VkPresentModeKHR gpu_to_vk_present_mode(gpu_present_mode mode);
 
+VkComponentSwizzle gpu_to_vk_color_channel(gpu_color_channel ch);
+
+VkComponentMapping gpu_to_vk_color_mapping(gpu_color_mapping m);
+
 #endif // !VULKAN_UTIL_H

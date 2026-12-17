@@ -121,7 +121,7 @@ Fragment_Out fragMain(Vertex_Out input, uniform ShaderInput constants) {
 
 	if(input.texture_index != -1) {
 		Texture2D tex = textures[input.texture_index];
-		ret.color = tex.Sample(sampler, input.uv).rrrr;
+		ret.color = tex.Sample(sampler, input.uv).rgba;
 	} else {
 		ret.color = input.color;
 	}

@@ -162,7 +162,7 @@ static void game_draw(renderer_packet* out) {
 	}
 	ASSERT(renderer_ui_item_array_at(out->ui_items, &ui, 1));
 	{
-		ui->position = (vec2){{ 15.f, 15.f }};
+		ui->position = (vec2){{15.f, 15.f}};
 		ui->size = (vec2){{0, 4}};
 		ui->space = RENDERER_SPACE_WORLD;
 		ui->msg = str("world space");

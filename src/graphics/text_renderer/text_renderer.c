@@ -330,6 +330,7 @@ LIB_EXPORT bool text_renderer_load_atlas_from_file(text_renderer_t* renderer,
 			view_ci.base_level = 0;
 			view_ci.layer_count = GPU_COUNT_REMAINING;
 			view_ci.level_count = GPU_COUNT_REMAINING;
+			view_ci.color_remap = gpu_color_map_default;
 		}
 		view = gpu.create_image_view(&gpu, &view_ci);
 		if (!gpu.get_image_view_shader_index(&gpu, view, &tex_bind)) {

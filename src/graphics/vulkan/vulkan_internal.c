@@ -1061,3 +1061,23 @@ VkPresentModeKHR gpu_to_vk_present_mode(gpu_present_mode mode) {
 	ASSERT(false);
 	return 0;
 }
+
+VkComponentSwizzle gpu_to_vk_color_channel(gpu_color_channel ch) {
+	switch (ch) {
+	case GPU_COLOR_CHANNEL_R: return VK_COMPONENT_SWIZZLE_R;
+	case GPU_COLOR_CHANNEL_G: return VK_COMPONENT_SWIZZLE_G;
+	case GPU_COLOR_CHANNEL_B: return VK_COMPONENT_SWIZZLE_B;
+	case GPU_COLOR_CHANNEL_A: return VK_COMPONENT_SWIZZLE_A;
+	}
+	assert(false);
+	return 0;
+}
+
+VkComponentMapping gpu_to_vk_color_mapping(gpu_color_mapping m) {
+	return (VkComponentMapping){
+		.r = gpu_to_vk_color_channel(m.r),
+		.g = gpu_to_vk_color_channel(m.g),
+		.b = gpu_to_vk_color_channel(m.b),
+		.a = gpu_to_vk_color_channel(m.a),
+	};
+}

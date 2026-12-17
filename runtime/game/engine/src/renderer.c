@@ -289,6 +289,12 @@ renderer* renderer_init(arena_t* arena, arena_t* frame_arena, arena_t* scratch,
 			view_ci.base_level = 0;
 			view_ci.layer_count = GPU_COUNT_REMAINING;
 			view_ci.level_count = GPU_COUNT_REMAINING;
+			view_ci.color_remap = (gpu_color_mapping){
+				GPU_COLOR_CHANNEL_R,
+				GPU_COLOR_CHANNEL_R,
+				GPU_COLOR_CHANNEL_R,
+				GPU_COLOR_CHANNEL_R,
+			};
 		}
 		atlas_view = gpu->create_image_view(gpu, &view_ci);
 		if (!gpu->get_image_view_shader_index(gpu, atlas_view, &atlas_bind)) {

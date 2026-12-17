@@ -376,8 +376,41 @@ typedef enum gpu_image_view_type {
 	GPU_IMAGE_VIEW_DEPTH_TARGET,
 } gpu_image_view_type;
 
-#define GPU_COUNT_REMAINING UINT16_MAX
+typedef enum gpu_color_channel {
+	GPU_COLOR_CHANNEL_R,
+	GPU_COLOR_CHANNEL_G,
+	GPU_COLOR_CHANNEL_B,
+	GPU_COLOR_CHANNEL_A,
+} gpu_color_channel;
 
+/**
+ * @typedef gpu_color_mapping
+ * @brief Use this to remap a channel from the actual image to another. For
+ * example, a red-only image can have the other channels remapped to the red so
+ * sampling .rgba returns .rrrr
+ */
+typedef struct gpu_color_mapping {
+	gpu_color_channel r;
+	gpu_color_channel g;
+	gpu_color_channel b;
+	gpu_color_channel a;
+} gpu_color_mapping;
+
+static const gpu_color_mapping gpu_color_map_default = {
+	.r = GPU_COLOR_CHANNEL_R,
+	.g = GPU_COLOR_CHANNEL_G,
+	.b = GPU_COLOR_CHANNEL_B,
+	.a = GPU_COLOR_CHANNEL_A,
+};
+
+static const gpu_color_mapping gpu_color_map_redonly = {
+	.r = GPU_COLOR_CHANNEL_R,
+	.g = GPU_COLOR_CHANNEL_R,
+	.b = GPU_COLOR_CHANNEL_R,
+	.a = GPU_COLOR_CHANNEL_R,
+};
+
+#define GPU_COUNT_REMAINING UINT16_MAX
 typedef struct gpu_image_view_ci {
 	gpu_image_view_type type;
 	gpu_image image;
@@ -385,6 +418,7 @@ typedef struct gpu_image_view_ci {
 	uint16_t layer_count; // TEXTURE only
 	uint16_t base_level;
 	uint16_t level_count; // TEXTURE only
+	gpu_color_mapping color_remap;
 } gpu_image_view_ci;
 
 typedef enum {
