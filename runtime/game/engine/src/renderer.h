@@ -40,6 +40,7 @@ typedef struct internal_draw_item {
 	vec4 color;
 	int texture_index;
 	int sampler_index;
+	renderer_coordinate_space space;
 } internal_draw_item;
 
 ARRAY_DEFINE_TYPE(internal_draw_item, internal_draw_item_array)

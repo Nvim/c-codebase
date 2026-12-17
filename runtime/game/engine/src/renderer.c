@@ -33,6 +33,7 @@ static void _convert_draw_items(renderer_draw_item* src,
 	dst->size = src->scale;
 	dst->color = _color_to_vec4(&src->color);
 	dst->texture_index = TEX_IDX_INVALID;
+	dst->space = RENDERER_SPACE_WORLD; // regular draws always in world
 
 	// dst->texture_index = atlas_bind;
 	// dst->uv1 = (vec2){{1.f, 1.f}};
@@ -711,13 +712,34 @@ static bool _draw_text(renderer* renderer, renderer_ui_item* item) {
 
 	uint32_t char_width = info.glyph_size.x + (info.pad_x * 2);
 	uint32_t char_height = info.glyph_size.y + (info.pad_y * 2);
+	float ratio = info.glyph_size.x / info.glyph_size.y;
 
 	uint32_t cols = renderer->font_atlas_size.width / char_width;
 	float x = item->position.x;
 	float y = item->position.y;
 
 	string text = item->msg;
-	float scale = .001f; // todo
+
+	vec2 char_size_screen = {0};
+	if (item->space == RENDERER_SPACE_UV) {
+		gpu_image fb = renderer->cur_frame->framebuffer;
+		gpu_image_extent extent =
+			renderer->gpu->get_image_extent(renderer->gpu, fb);
+
+		/**
+		 * [NOTE]: Only consider height and deduce width based on font atlas
+		 * ratio to keep proportions.
+		 */
+		float h_screen_px = item->size.y;
+		float h_ndc = h_screen_px / extent.height;
+		float w_ndc = ratio * h_ndc;
+
+		char_size_screen.x = w_ndc;
+		char_size_screen.y = h_ndc;
+	} else {
+		float w = ratio * item->size.y;
+		char_size_screen = (vec2){{w, item->size.y}};
+	}
 
 	char c;
 	for (uint64_t i = 0; i < text.len; ++i) {
@@ -732,7 +754,7 @@ static bool _draw_text(renderer* renderer, renderer_ui_item* item) {
 
 		if (c == '\n') {
 			x = item->position.x;
-			y = item->position.y + scale * info.glyph_size.y;
+			y = item->position.y + char_size_screen.y;
 			continue;
 		} else if (c < info.first_char || c > info.last_char) {
 				LOG_WARN("char isn't in atlas: %c (%u)", c, c); // clang-format-ignore
@@ -757,13 +779,14 @@ static bool _draw_text(renderer* renderer, renderer_ui_item* item) {
 		internal->pos = (vec2){{x, y}};
 		internal->texture_index = renderer->font_atlas_binding;
 		internal->sampler_index = renderer->font_sampler_binding;
-		internal->size = info.glyph_size;
+		internal->size = char_size_screen;
 		internal->uv0 = (vec2){{u0, v0}};
 		internal->uv1 = (vec2){{u1, v1}};
+		internal->space = item->space;
 
 		renderer->draw_count++;
 		renderer->cur_pass.draw_count++;
-		x += scale * info.glyph_size.x;
+		x += char_size_screen.x;
 	}
 	return true;
 }

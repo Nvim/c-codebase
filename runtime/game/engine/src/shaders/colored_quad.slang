@@ -1,3 +1,8 @@
+enum CoordinateSpace {
+	WORLD,
+	UV,
+}
+
 struct DrawItem {
 	float2 pos;
 	float2 size;
@@ -6,6 +11,7 @@ struct DrawItem {
 	float4 color;
 	int texture_index;
 	int sampler_index;
+	CoordinateSpace space;
 };
 
 struct Camera {
@@ -72,16 +78,13 @@ Vertex_Out vertMain(uint vertexID : SV_VulkanVertexID, uint instanceId: SV_Vulka
 	float4x4 view = constants.uniform.view_from_world;
 	float4 baseCoord = float4(Quad[vertexID], float2(1.f));
 
-	if(item.texture_index == -1) {
+	if(item.space == CoordinateSpace::WORLD) {
 		float4x4 model = mul(translatePosition(item.pos), scaleMatrix(item.size));
 		float4x4 viewproj = mul(proj, view);
 		float4x4 mvp = mul(viewproj, model);
 		ret.pos = mul(mvp, baseCoord);
 	} else {
-		float scale = 0.001f / 2.f;
-		float2 offset = float2(item.size.x, item.size.y);
-		offset *= scale;
-
+		float2 offset = item.size / 2.f;
 		float2 fact = baseCoord.xy * 2.f; // baseCoord in range [-1, 1]
 		offset *= fact;
 		ret.pos = float4(item.pos + offset, float2(1.f));

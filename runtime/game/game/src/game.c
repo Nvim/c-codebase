@@ -64,9 +64,9 @@ static bool game_init(engine_api const* engine_api, arena_t* game_arena) {
 }
 
 static void game_process_input(engine_input_state const* input) {
-	if (input->pressed_keys[INPUT_KEY_W]) { _state->player_pos.y += 2.f; }
+	if (input->pressed_keys[INPUT_KEY_W]) { _state->player_pos.y -= 2.f; }
 	if (input->pressed_keys[INPUT_KEY_A]) { _state->player_pos.x -= 2.f; }
-	if (input->pressed_keys[INPUT_KEY_S]) { _state->player_pos.y -= 2.f; }
+	if (input->pressed_keys[INPUT_KEY_S]) { _state->player_pos.y += 2.f; }
 	if (input->pressed_keys[INPUT_KEY_D]) { _state->player_pos.x += 2.f; }
 	if (input->released_keys[INPUT_KEY_SPACE]) {
 		_state->player_size_idx =
@@ -156,10 +156,18 @@ static void game_draw(renderer_packet* out) {
 	ASSERT(renderer_ui_item_array_at(out->ui_items, &ui, 0));
 	{
 		ui->position = (vec2){{.1f, .1f}};
-		ui->space = RENDERER_SPACE_WORLD;
+		ui->size = (vec2){{0, 12}};
+		ui->space = RENDERER_SPACE_UV;
 		ui->msg = msg;
 	}
-	out->ui_draw_count = 1;
+	ASSERT(renderer_ui_item_array_at(out->ui_items, &ui, 1));
+	{
+		ui->position = (vec2){{ 15.f, 15.f }};
+		ui->size = (vec2){{0, 4}};
+		ui->space = RENDERER_SPACE_WORLD;
+		ui->msg = str("world space");
+	}
+	out->ui_draw_count = 2;
 
 	_state->frames++;
 }

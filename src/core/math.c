@@ -485,6 +485,6 @@ mat4 mat_projection_ortho(float left, float right, float top, float bottom,
 
 mat4 mat_projection_ortho_centered(float screen_width, float screen_height) {
 	return mat_projection_ortho(-screen_width * 0.5f, screen_width * 0.5f,
-								screen_height * 0.5f, -screen_height * 0.5f,
+								-screen_height * 0.5f, screen_height * 0.5f,
 								0.f, 1.f);
 }

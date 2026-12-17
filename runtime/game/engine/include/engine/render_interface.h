@@ -36,7 +36,8 @@ typedef enum {
 
 typedef struct renderer_ui_item {
 	renderer_coordinate_space space;
-	vec2 position;
+	vec2 position; // position in world/UV space
+	vec2 size;	   // size in world units/pixels
 	string msg;
 } renderer_ui_item;
 
