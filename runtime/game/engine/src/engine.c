@@ -2,6 +2,7 @@
 
 #include "camera_2d.h"
 #include "renderer.h"
+#include "strings/path.h"
 
 #include <engine/engine_api.h>
 #include <engine/game_api.h>
@@ -11,6 +12,7 @@
 #include <filesystem/filesystem.h>
 #include <graphics/graphics.h>
 #include <loaders/json_loader.h>
+#include <loaders/qoi_loader.h>
 
 #include <dlfcn.h>
 #include <string.h>
@@ -157,6 +159,56 @@ camera_2d_handle engine_camera_get_default(void) {
 	return _state->renderer->default_camera_handle;
 }
 
+texture_handle engine_texture_create(path path) {
+	renderer* renderer = _state->renderer;
+
+	scratch_arena scratch;
+	ASSERT(arena_get_scratch(NULL, &scratch));
+
+	string base_path = str("game_assets");
+	string full_path;
+	if (!path_join(_state->frame_arena, scratch.arena, base_path, path,
+				   &full_path)) {
+		LOG_ERR("couldn't create texture path");
+		return (texture_handle){0};
+	}
+
+	image_read_result img_read =
+		load_qoi(_state->frame_arena, scratch.arena, full_path, false);
+	if (!img_read.ok) {
+		LOG_ERR("couldn't load image from file");
+		return (texture_handle){0};
+	}
+
+	string name;
+	if (!path_get_filename(path, &name)) { name = str("unnamed texture"); }
+
+	renderer_texture_ci ci = {0};
+	{
+		ci.name = name;
+		ci.type = GPU_IMAGE_TYPE_2D;
+		ci.data = (gpu_image_data_payload){
+			.width = img_read.width,
+			.height = img_read.height,
+			.data =
+				(gpu_data_payload){
+					.data_format = GPU_DATA_ARRAY,
+					.data.array = img_read.bytes,
+					.dst_offset = 0,
+				},
+		};
+	}
+
+	renderer_texture_pool_handle h = renderer_create_texture(renderer, &ci);
+	arena_clear_scratch(scratch);
+	return renderer_texture_handle_wrap(h);
+}
+
+void engine_texture_destroy(texture_handle handle) {
+	renderer_texture_pool_handle h = renderer_texture_handlde_unwrap(handle);
+	renderer_destroy_texture(_state->renderer, h);
+}
+
 static bool _load_game(void) {
 	_state->engine_funcs = (engine_api){
 		.get_version = _engine_get_version,
@@ -165,6 +217,8 @@ static bool _load_game(void) {
 		.camera_get_default = engine_camera_get_default,
 		.camera_get = engine_camera_get_props,
 		.camera_update = engine_camera_update,
+		.texture_create = engine_texture_create,
+		.texture_destroy = engine_texture_destroy,
 	};
 
 	if (!_load_game_dll(&_state->game_dll_handle, &_state->game_funcs)) {

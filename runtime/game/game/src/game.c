@@ -13,10 +13,10 @@ static gpu_color const BLUE = {.floats = {0.f, 0.f, 1.f, 1.f}};
 static gpu_color const RED = {.floats = {1.f, 0.f, 0.f, 1.f}};
 static UNUSED gpu_color const GREEN = {.floats = {0.f, 1.f, 0.f, 1.f}};
 
-static vec2 const size_small = {{1.f, 1.f}};
-static vec2 const size_wide = {{12.f, 4.f}};
-static vec2 const size_big = {{160.f, 90.f}};
-static vec2 const player_sizes[] = {size_small, size_wide, size_big};
+static vec2 const size_small = {{16, 16}};
+static vec2 const size_medium = {{32, 32}};
+static vec2 const size_big = {{64, 64}};
+static vec2 const player_sizes[] = {size_small, size_medium, size_big};
 
 typedef struct game_state {
 	arena_t* game_arena;
@@ -26,6 +26,7 @@ typedef struct game_state {
 	uint64_t frames;
 	vec2 player_pos;
 	uint32_t player_size_idx;
+	texture_handle player_texture;
 
 	camera_2d_handle camera_center;
 	camera_2d_handle camera_player;
@@ -55,6 +56,8 @@ static bool game_init(engine_api const* engine_api, arena_t* game_arena) {
 
 	cam_props.position = (vec2){.x = 157.f, .y = 87.f};
 	_state->camera_player = engine_api->camera_create(cam_props);
+	_state->player_texture = engine_api->texture_create(str("player.qoi"));
+	ensure_handle(_state->player_texture.handle);
 
 	_state->focus_center = false;
 	_state->game_arena = game_arena;
@@ -109,6 +112,7 @@ static void game_draw(renderer_packet* out) {
 	}
 	ASSERT(player_draw);
 
+	player_draw->texture = _state->player_texture;
 	player_draw->color = player_color;
 	player_draw->position = _state->player_pos;
 	player_draw->scale = player_sizes[_state->player_size_idx];
@@ -183,6 +187,7 @@ bool game_reload(game_state_ptr state) {
 
 static bool game_shutdown(void) {
 	LOG_INFO("shutting down game");
+	_state->engine_ptr->texture_destroy(_state->player_texture);
 	return true;
 }
 

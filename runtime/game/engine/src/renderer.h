@@ -55,6 +55,26 @@ typedef struct font_atlas_info {
 	uint8_t pad_y;
 } font_atlas_info;
 
+typedef struct renderer_texture {
+	gpu_image img;
+	gpu_image_view view;
+	uint32_t shader_idx;
+} renderer_texture;
+
+POOL_DEFINE_TYPE(renderer_texture, renderer_texture_pool)
+
+// Unwrap texture from public API for internal use
+static inline renderer_texture_pool_handle
+renderer_texture_handlde_unwrap(texture_handle h) {
+	return (renderer_texture_pool_handle){.raw_handle = h.handle};
+}
+
+// Wrap texture for public API
+static inline texture_handle
+renderer_texture_handle_wrap(renderer_texture_pool_handle h) {
+	return (texture_handle){.handle = h.raw_handle};
+}
+
 typedef struct renderer {
 	arena_t* arena;		  // permanent allocs
 	arena_t* frame_arena; // frame allocs
@@ -74,6 +94,8 @@ typedef struct renderer {
 	camera_2d_handle default_camera_handle;
 	gpu_image_extent logical_resolution;
 	float scale;
+
+	renderer_texture_pool textures;
 
 	// Text rendering things:
 	gpu_image font_atlas;
@@ -96,24 +118,10 @@ typedef struct renderer {
 	render_pass cur_pass;
 } renderer;
 
-typedef struct renderer_texture {
-	gpu_image image;
-	gpu_image_view image_view; // type is GPU_IMAGE_VIEW_TEXTURE
-
-	/**
-	 * [TODO]: Should i duplicate other info? (dimensions, layer & levels)
-	 * If I don't, struct is only 8 bytes and i can pass it around easily. No
-	 * data duplication, no state mismatch.
-	 * But I'd have to query props at some point for sure. Question is how
-	 * often.
-	 * If it's too hard, I'd preferer renderer to have an internal cache
-	 * hashtable instead of adding fields here.
-	 */
-} renderer_texture;
-
 typedef struct renderer_texture_ci {
-	path name; // [TODO]: name only, construct path from base dir.
+	string name;
 	gpu_image_type type;
+	gpu_image_data_payload data;
 } renderer_texture_ci;
 
 typedef struct renderer_buffer_ci {
@@ -154,16 +162,10 @@ bool renderer_draw_ui(renderer* renderer, renderer_ui_item_array items,
 					  uint64_t draw_count);
 
 /* == Resource creation == */
-bool renderer_load_texture(renderer* renderer, renderer_texture* out,
-						   renderer_texture_ci ci);
+renderer_texture_pool_handle renderer_create_texture(renderer* renderer,
+													 renderer_texture_ci* ci);
 
-/**
- * I can live with raw gpu buffers for now i guess, just need to yoink
- * buffered_buffer.
- * Renderer should abstract upload process and staging vs map decision. So
- * don't use gpu_buffer_ci directly here.
- */
-bool renderer_create_buffer(renderer* renderer, gpu_buffer* out,
-							renderer_buffer_ci ci);
+void renderer_destroy_texture(renderer* renderer,
+							  renderer_texture_pool_handle handle);
 
 #endif // !RENDERER_H

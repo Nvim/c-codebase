@@ -9,6 +9,7 @@
 #define RENDERER_MAX_UI_DRAWS 256
 #define RENDERER_MAX_CAMERAS 8
 #define RENDERER_MAX_PASSES 8
+#define RENDERER_MAX_TEXTURES 1024
 
 typedef struct camera_2d_props {
 	vec2 position;				 // position in world space
@@ -20,9 +21,14 @@ typedef struct {
 	pool_handle handle;
 } camera_2d_handle;
 
+typedef struct {
+	pool_handle handle;
+} texture_handle;
+
 // Colored quad
 typedef struct renderer_draw_item {
 	gpu_color color;
+	texture_handle texture;
 	vec2 position;
 	vec2 scale;
 } renderer_draw_item;

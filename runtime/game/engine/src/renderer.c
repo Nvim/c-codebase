@@ -26,18 +26,26 @@ static vec4 _color_to_vec4(gpu_color* col) {
 	return (vec4){.r = col->r, .g = col->g, .b = col->b, .a = col->a};
 }
 
-static void _convert_draw_items(renderer_draw_item* src,
+static void _convert_draw_items(renderer* renderer, renderer_draw_item* src,
 								internal_draw_item* dst) {
 	*dst = (internal_draw_item){0};
 	dst->pos = (vec2){{src->position.x, src->position.y}};
 	dst->size = src->scale;
 	dst->color = _color_to_vec4(&src->color);
-	dst->texture_index = TEX_IDX_INVALID;
 	dst->space = RENDERER_SPACE_WORLD; // regular draws always in world
+	dst->texture_index = TEX_IDX_INVALID;
+	dst->sampler_index =
+		renderer->font_sampler_binding; // [TODO]: default texture sampler
+	dst->uv0 = (vec2){{0.f, 0.f}};
+	dst->uv1 = (vec2){{1.f, 1.f}};
 
-	// dst->texture_index = atlas_bind;
-	// dst->uv1 = (vec2){{1.f, 1.f}};
-	// TODO: texture for regular draws
+	renderer_texture_pool_handle h =
+		renderer_texture_handlde_unwrap(src->texture);
+	if (renderer_texture_pool_is_handle_valid(renderer->textures, h)) {
+		renderer_texture* tex =
+			renderer_texture_pool_get(renderer->textures, h);
+		if (tex) { dst->texture_index = tex->shader_idx; }
+	}
 }
 
 renderer* renderer_init(arena_t* arena, arena_t* frame_arena, arena_t* scratch,
@@ -209,6 +217,15 @@ renderer* renderer_init(arena_t* arena, arena_t* frame_arena, arena_t* scratch,
 		}
 	}
 
+	renderer_texture_pool textures = {0};
+	{
+		textures = renderer_texture_pool_create(arena, RENDERER_MAX_TEXTURES);
+		if (!textures.raw) {
+			LOG_ERR("couldn't allocate texture pool");
+			return NULL;
+		}
+	}
+
 	gpu_image atlas_img = {0};
 	gpu_image_view atlas_view = {0};
 	gpu_sampler atlas_sampler = {0};
@@ -337,6 +354,7 @@ renderer* renderer_init(arena_t* arena, arena_t* frame_arena, arena_t* scratch,
 		ret->gpu_draw_items = gpu_draw_items;
 		ret->uniform_buffer = uniform_buffer;
 		ret->cpu_draw_items = cpu_draw_items;
+		ret->textures = textures;
 		ret->draw_buffer = draw_buffer;
 		ret->use_uma = uma;
 		ret->draw_count = 0;
@@ -708,7 +726,7 @@ bool renderer_draw(renderer* renderer, renderer_draw_item_array draw_items,
 			return false;
 		}
 
-		_convert_draw_items(external, internal);
+		_convert_draw_items(renderer, external, internal);
 		renderer->cur_pass.draw_count++;
 		renderer->draw_count++;
 	}
@@ -820,15 +838,98 @@ bool renderer_draw_ui(renderer* renderer, renderer_ui_item_array items,
 	return true;
 }
 
-bool renderer_load_texture(UNUSED renderer* renderer,
-						   UNUSED renderer_texture* out,
-						   UNUSED renderer_texture_ci ci) {
-	ASSERT(false);
-	return false;
+renderer_texture_pool_handle renderer_create_texture(renderer* renderer,
+													 renderer_texture_ci* ci) {
+	renderer_texture_pool_handle ret = {POOL_INVALID_HANDLE};
+
+	if (!renderer || ci->type != GPU_IMAGE_TYPE_2D || !ci->name.len ||
+		!ci->data.width || !ci->data.height) {
+		LOG_ERR("invalid parameters");
+		return ret;
+	}
+
+	gpu_api* gpu = renderer->gpu;
+	scratch_arena scratch;
+	renderer_texture tex;
+	ASSERT(arena_get_scratch(NULL, &scratch));
+
+	gpu_image_ci img_ci = {0};
+	{
+		img_ci.dimensions = (gpu_image_extent){ci->data.width, ci->data.height};
+		img_ci.format = IMAGE_FORMAT_RGBA_SRGB;
+		img_ci.type = ci->type;
+		img_ci.usage = GPU_IMAGE_USAGE_SAMPLED;
+		img_ci.array_layers = 1;
+		img_ci.mip_levels = 1;
+	}
+
+	tex.img = gpu->create_image(gpu, &img_ci);
+	if (!check_handle(tex.img.handle)) {
+		LOG_ERR("couldn't create gpu image");
+		return ret;
+	}
+
+	gpu_image_region_array regions =
+		gpu_image_region_array_create(scratch.arena, 1);
+	ASSERT(regions.raw);
+	gpu_image_region* reg = gpu_image_region_array_begin(regions);
+	{
+		reg->layer = 0;
+		reg->level = 0;
+	}
+
+	transfer_queue_upload up = {
+		.type = TRQ_UPLOAD_IMAGE,
+		.upload.image = {.dest = tex.img,
+						 .usage = GPU_IMAGE_USAGE_SAMPLED,
+						 .regions = regions},
+		.payload = ci->data.data,
+	};
+
+	transfer_queue* transfer_queue = renderer->transfer_queue;
+	if (!transfer_queue_push_upload(transfer_queue, up)) {
+		LOG_ERR("couldn't enqueue texture data upload");
+		return ret;
+	}
+
+	transfer_queue_batch_process(transfer_queue);
+
+	// Get image view
+	gpu_image_view_ci view_ci = {0};
+	{
+		view_ci.image = tex.img;
+		view_ci.type = GPU_IMAGE_VIEW_TEXTURE;
+		view_ci.base_layer = 0;
+		view_ci.base_level = 0;
+		view_ci.layer_count = GPU_COUNT_REMAINING;
+		view_ci.level_count = GPU_COUNT_REMAINING;
+		view_ci.color_remap = gpu_color_map_default;
+	}
+
+	tex.view = gpu->create_image_view(gpu, &view_ci);
+	if (!gpu->get_image_view_shader_index(gpu, tex.view, &tex.shader_idx)) {
+		LOG_ERR("couldn't create texture view");
+		return ret;
+	}
+
+	renderer_texture_pool pool = renderer->textures;
+	ret = renderer_texture_pool_new(pool, &tex);
+	if (!check_handle(ret.raw_handle)) {
+		LOG_ERR("couldn't add texture to pool");
+		return ret;
+	}
+
+	return ret;
 }
 
-bool renderer_create_buffer(UNUSED renderer* renderer, UNUSED gpu_buffer* out,
-							UNUSED renderer_buffer_ci ci) {
-	ASSERT(false);
-	return false;
+void renderer_destroy_texture(renderer* renderer,
+							  renderer_texture_pool_handle handle) {
+	gpu_api* gpu = renderer->gpu;
+	renderer_texture* tex =
+		renderer_texture_pool_get(renderer->textures, handle);
+	if (tex) {
+		gpu->destroy_image_view(gpu, tex->view);
+		gpu->destroy_image(gpu, tex->img);
+	}
+	renderer_texture_pool_release(renderer->textures, handle);
 }

@@ -148,7 +148,7 @@ int main(int argc, char** argv) {
 		gpu_image_ci img_ci = {0};
 		img_ci.dimensions = (gpu_image_extent){.width = img_read.width,
 											   .height = img_read.height};
-		img_ci.format = IMAGE_FORMAT_RGBA_UNORM;
+		img_ci.format = IMAGE_FORMAT_RGBA_SRGB;
 		img_ci.type = GPU_IMAGE_TYPE_2D;
 		img_ci.usage = GPU_IMAGE_USAGE_SAMPLED;
 		img_ci.array_layers = 1;

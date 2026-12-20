@@ -396,14 +396,14 @@ typedef struct gpu_color_mapping {
 	gpu_color_channel a;
 } gpu_color_mapping;
 
-static const gpu_color_mapping gpu_color_map_default = {
+static gpu_color_mapping const gpu_color_map_default = {
 	.r = GPU_COLOR_CHANNEL_R,
 	.g = GPU_COLOR_CHANNEL_G,
 	.b = GPU_COLOR_CHANNEL_B,
 	.a = GPU_COLOR_CHANNEL_A,
 };
 
-static const gpu_color_mapping gpu_color_map_redonly = {
+static gpu_color_mapping const gpu_color_map_redonly = {
 	.r = GPU_COLOR_CHANNEL_R,
 	.g = GPU_COLOR_CHANNEL_R,
 	.b = GPU_COLOR_CHANNEL_R,
