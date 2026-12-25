@@ -23,6 +23,13 @@ vec2 vec2_mul(vec2 a, vec2 b) {
 	};
 }
 
+vec2 vec2_div(vec2 a, vec2 b) {
+	return (vec2){
+		.x = a.x / b.x,
+		.y = a.y / b.y,
+	};
+}
+
 float vec2_dot(vec2 a, vec2 b) { return (a.x * b.x) + (a.y * b.y); }
 
 float vec2_length(vec2 v) { return sqrtf(v.x * v.x + v.y * v.y); }

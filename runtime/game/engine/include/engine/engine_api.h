@@ -16,6 +16,7 @@ typedef struct engine_api {
 	void (*camera_update)(camera_2d_handle handle, camera_2d_props props);
 
 	texture_handle (*texture_create)(path path);
+	bool (*texture_set_sprite)(texture_handle handle, uint32_t sprite_index);
 	void (*texture_destroy)(texture_handle handle);
 } engine_api;
 

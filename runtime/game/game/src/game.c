@@ -18,15 +18,25 @@ static vec2 const size_medium = {{32, 32}};
 static vec2 const size_big = {{64, 64}};
 static vec2 const player_sizes[] = {size_small, size_medium, size_big};
 
+typedef enum direction {
+	UP,
+	DOWN,
+	LEFT,
+	RIGHT,
+} direction;
+
 typedef struct game_state {
 	arena_t* game_arena;
 
 	engine_api const* engine_ptr;
 	uint64_t ticks;
 	uint64_t frames;
+
 	vec2 player_pos;
 	uint32_t player_size_idx;
 	texture_handle player_texture;
+	direction player_dir;
+	vec2 player_velocity;
 
 	camera_2d_handle camera_center;
 	camera_2d_handle camera_player;
@@ -56,7 +66,8 @@ static bool game_init(engine_api const* engine_api, arena_t* game_arena) {
 
 	cam_props.position = (vec2){.x = 157.f, .y = 87.f};
 	_state->camera_player = engine_api->camera_create(cam_props);
-	_state->player_texture = engine_api->texture_create(str("player.qoi"));
+	_state->player_texture =
+		engine_api->texture_create(str("player_atlas.qoi"));
 	ensure_handle(_state->player_texture.handle);
 
 	_state->focus_center = false;
@@ -67,10 +78,24 @@ static bool game_init(engine_api const* engine_api, arena_t* game_arena) {
 }
 
 static void game_process_input(engine_input_state const* input) {
-	if (input->pressed_keys[INPUT_KEY_W]) { _state->player_pos.y -= 2.f; }
-	if (input->pressed_keys[INPUT_KEY_A]) { _state->player_pos.x -= 2.f; }
-	if (input->pressed_keys[INPUT_KEY_S]) { _state->player_pos.y += 2.f; }
-	if (input->pressed_keys[INPUT_KEY_D]) { _state->player_pos.x += 2.f; }
+	float speed = 2.f;
+	_state->player_velocity = (vec2){{0}};
+	if (input->pressed_keys[INPUT_KEY_W]) {
+		_state->player_velocity.y -= speed;
+		_state->player_dir = UP;
+	}
+	if (input->pressed_keys[INPUT_KEY_A]) {
+		_state->player_velocity.x -= speed;
+		_state->player_dir = LEFT;
+	}
+	if (input->pressed_keys[INPUT_KEY_S]) {
+		_state->player_velocity.y += speed;
+		_state->player_dir = DOWN;
+	}
+	if (input->pressed_keys[INPUT_KEY_D]) {
+		_state->player_velocity.x += speed;
+		_state->player_dir = RIGHT;
+	}
 	if (input->released_keys[INPUT_KEY_SPACE]) {
 		_state->player_size_idx =
 			(_state->player_size_idx + 1) % countof(player_sizes);
@@ -84,8 +109,17 @@ static bool game_update(double delta) {
 	UNUSED static double elapsed = 0.f;
 	elapsed += delta;
 	_state->ticks++;
-	// LOG_DEBUG("tick %llu: %f s elapsed. (+%f s)", _state->ticks, elapsed,
-	// delta);
+
+	_state->player_pos = vec2_add(_state->player_pos, _state->player_velocity);
+	uint32_t player_sprite_idx = 0;
+	switch (_state->player_dir) {
+	case UP: player_sprite_idx = 0; break;
+	case DOWN: player_sprite_idx = 0; break;
+	case LEFT: player_sprite_idx = 2; break;
+	case RIGHT: player_sprite_idx = 1; break;
+	};
+	_state->engine_ptr->texture_set_sprite(_state->player_texture,
+										   player_sprite_idx);
 	return true;
 }
 

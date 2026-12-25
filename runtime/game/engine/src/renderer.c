@@ -44,7 +44,27 @@ static void _convert_draw_items(renderer* renderer, renderer_draw_item* src,
 	if (renderer_texture_pool_is_handle_valid(renderer->textures, h)) {
 		renderer_texture* tex =
 			renderer_texture_pool_get(renderer->textures, h);
-		if (tex) { dst->texture_index = tex->shader_idx; }
+		if (tex) {
+			dst->texture_index = tex->shader_idx;
+
+			// single sprite, uv spans all image
+			if (tex->sprite_count.x == 1 && tex->sprite_count.y == 1) {
+				return;
+			}
+			// 2d index in atlas
+			vec2 sprite_index = (vec2){{
+				tex->current_sprite % (uint32_t)tex->sprite_count.x,
+				tex->current_sprite / (uint32_t)tex->sprite_count.x,
+			}};
+
+			vec2 sprite_size_px = vec2_div(tex->size, tex->sprite_count);
+
+			vec2 px_0 = vec2_mul(sprite_index, sprite_size_px);
+			vec2 px_1 = vec2_add(px_0, sprite_size_px);
+
+			dst->uv0 = vec2_div(px_0, tex->size);
+			dst->uv1 = vec2_div(px_1, tex->size);
+		}
 	}
 }
 
@@ -843,7 +863,8 @@ renderer_texture_pool_handle renderer_create_texture(renderer* renderer,
 	renderer_texture_pool_handle ret = {POOL_INVALID_HANDLE};
 
 	if (!renderer || ci->type != GPU_IMAGE_TYPE_2D || !ci->name.len ||
-		!ci->data.width || !ci->data.height) {
+		!ci->data.width || !ci->data.height ||
+		!(ci->sprite_count.x && ci->sprite_count.y)) {
 		LOG_ERR("invalid parameters");
 		return ret;
 	}
@@ -892,8 +913,6 @@ renderer_texture_pool_handle renderer_create_texture(renderer* renderer,
 		return ret;
 	}
 
-	transfer_queue_batch_process(transfer_queue);
-
 	// Get image view
 	gpu_image_view_ci view_ci = {0};
 	{
@@ -912,6 +931,9 @@ renderer_texture_pool_handle renderer_create_texture(renderer* renderer,
 		return ret;
 	}
 
+	tex.size = (vec2){{ci->data.width, ci->data.height}};
+	tex.sprite_count = ci->sprite_count;
+	tex.current_sprite = ci->current_sprite;
 	renderer_texture_pool pool = renderer->textures;
 	ret = renderer_texture_pool_new(pool, &tex);
 	if (!check_handle(ret.raw_handle)) {
@@ -920,6 +942,23 @@ renderer_texture_pool_handle renderer_create_texture(renderer* renderer,
 	}
 
 	return ret;
+}
+
+bool renderer_texture_set_sprite(renderer* renderer,
+								 renderer_texture_pool_handle handle,
+								 uint32_t sprite_index) {
+	renderer_texture* tex =
+		renderer_texture_pool_get(renderer->textures, handle);
+	if (!tex) {
+		LOG_ERR("couldn't get texture");
+		return false;
+	}
+	if (sprite_index >= tex->sprite_count.x * tex->sprite_count.y) {
+		LOG_ERR("invalid sprite index");
+		return false;
+	}
+	tex->current_sprite = sprite_index;
+	return true;
 }
 
 void renderer_destroy_texture(renderer* renderer,

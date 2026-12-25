@@ -187,6 +187,8 @@ texture_handle engine_texture_create(path path) {
 	{
 		ci.name = name;
 		ci.type = GPU_IMAGE_TYPE_2D;
+		ci.sprite_count = (vec2){{3, 1}}; // TODO: don't hardcode
+		ci.current_sprite = 1;
 		ci.data = (gpu_image_data_payload){
 			.width = img_read.width,
 			.height = img_read.height,
@@ -204,6 +206,11 @@ texture_handle engine_texture_create(path path) {
 	return renderer_texture_handle_wrap(h);
 }
 
+bool engine_texture_set_sprite(texture_handle handle, uint32_t sprite_index) {
+	renderer_texture_pool_handle h = renderer_texture_handlde_unwrap(handle);
+	return renderer_texture_set_sprite(_state->renderer, h, sprite_index);
+}
+
 void engine_texture_destroy(texture_handle handle) {
 	renderer_texture_pool_handle h = renderer_texture_handlde_unwrap(handle);
 	renderer_destroy_texture(_state->renderer, h);
@@ -218,6 +225,7 @@ static bool _load_game(void) {
 		.camera_get = engine_camera_get_props,
 		.camera_update = engine_camera_update,
 		.texture_create = engine_texture_create,
+		.texture_set_sprite = engine_texture_set_sprite,
 		.texture_destroy = engine_texture_destroy,
 	};
 

@@ -90,6 +90,7 @@ typedef union mat4 {
 LIB_EXPORT vec2 vec2_add(vec2 a, vec2 b);
 LIB_EXPORT vec2 vec2_sub(vec2 a, vec2 b);
 LIB_EXPORT vec2 vec2_mul(vec2 a, vec2 b);
+LIB_EXPORT vec2 vec2_div(vec2 a, vec2 b);
 LIB_EXPORT float vec2_dot(vec2 a, vec2 b);
 LIB_EXPORT float vec2_length(vec2 v);
 LIB_EXPORT vec2 vec2_reflect(vec2 a, vec2 b);

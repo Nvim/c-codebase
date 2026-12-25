@@ -59,6 +59,9 @@ typedef struct renderer_texture {
 	gpu_image img;
 	gpu_image_view view;
 	uint32_t shader_idx;
+	vec2 size;
+	vec2 sprite_count; // number of sprites in the atlas
+	uint32_t current_sprite;
 } renderer_texture;
 
 POOL_DEFINE_TYPE(renderer_texture, renderer_texture_pool)
@@ -122,6 +125,8 @@ typedef struct renderer_texture_ci {
 	string name;
 	gpu_image_type type;
 	gpu_image_data_payload data;
+	vec2 sprite_count;		 // number of sprites in the atlas
+	uint32_t current_sprite; // index of sprite to use on load
 } renderer_texture_ci;
 
 typedef struct renderer_buffer_ci {
@@ -164,6 +169,10 @@ bool renderer_draw_ui(renderer* renderer, renderer_ui_item_array items,
 /* == Resource creation == */
 renderer_texture_pool_handle renderer_create_texture(renderer* renderer,
 													 renderer_texture_ci* ci);
+
+bool renderer_texture_set_sprite(renderer* renderer,
+								 renderer_texture_pool_handle handle,
+								 uint32_t sprite_index);
 
 void renderer_destroy_texture(renderer* renderer,
 							  renderer_texture_pool_handle handle);
