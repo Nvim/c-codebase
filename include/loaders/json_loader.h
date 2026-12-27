@@ -52,7 +52,39 @@ typedef struct json_node {
 	} value;
 } json_node;
 
+/**
+ * @brief Load a json file from disk
+ *
+ * @param arena The arena to allocate result onto
+ * @param scratch Scratch arena
+ * @param filename Path of json file
+ * @return json_node object with all keys loaded, or NULL on failure.
+ */
 LIB_EXPORT json_node* load_json(arena_t* arena, arena_t* scratch,
 								path filename);
+
+/*
+ * == Parsing utils ==
+ */
+typedef enum json_get_result {
+	JSON_GET_ABSENT,	// No elem for key
+	JSON_GET_VALID,		// All good
+	JSON_GET_BAD_TYPE,	// Elem present but bad type
+	JSON_GET_BAD_VALUE, // Elem present but bad value
+} json_get_result;
+
+LIB_EXPORT json_get_result json_get_number(json_object obj, double* out,
+											 string key);
+
+LIB_EXPORT json_get_result json_get_number_check(json_object obj, double* out,
+												   string key, double min,
+												   double max);
+
+LIB_EXPORT json_get_result json_get_string(json_object obj, string* out,
+											 string key);
+
+LIB_EXPORT json_get_result json_get_string_check(json_object obj, string* out,
+												   string key, uint64_t min_len,
+												   uint64_t max_len);
 
 #endif // !JSON_LOADER_H

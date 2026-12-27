@@ -651,6 +651,10 @@ bool json_parse_object(json_parser* parser, json_node* out, json_token* token) {
 	return true;
 }
 
+/*
+ * == Public API ==
+ */
+
 json_node* load_json(arena_t* arena, arena_t* scratch, path filename) {
 	if (!arena || !scratch || !filename.len) {
 		LOG_ERR("invalid parameters");
@@ -667,4 +671,64 @@ json_node* load_json(arena_t* arena, arena_t* scratch, path filename) {
 	json_node* root = json_parser_parse(&parser);
 
 	return root;
+}
+
+json_get_result json_get_number(json_object obj, double* out, string key) {
+	json_node_table ht = obj.nodes;
+
+	if (!obj.size || !ht.raw) { return JSON_GET_ABSENT; }
+
+	json_object_elem* elem = json_node_table_get(ht, key);
+	if (!elem) { return JSON_GET_ABSENT; }
+
+	if (elem->node->value_type != JSON_VALUE_NUMBER) {
+		return JSON_GET_BAD_TYPE;
+	}
+	double value = elem->node->value.number;
+	LOG_DEBUG("got %f", value);
+	*out = value;
+	return JSON_GET_VALID;
+}
+
+json_get_result json_get_number_check(json_object obj, double* out, string key,
+									  double min, double max) {
+	json_get_result ret = json_get_number(obj, out, key);
+	if (ret != JSON_GET_VALID) { return ret; }
+
+	if (*out < min || *out > max) {
+		LOG_ERR("%f isn't between %f and %f", out, min, max);
+		return JSON_GET_BAD_VALUE;
+	}
+
+	return JSON_GET_VALID;
+}
+
+json_get_result json_get_string(json_object obj, string* out, string key) {
+
+	json_node_table ht = obj.nodes;
+	if (!obj.size || !ht.raw) { return JSON_GET_ABSENT; }
+
+	json_object_elem* elem = json_node_table_get(ht, key);
+	if (!elem) { return JSON_GET_ABSENT; }
+
+	if (elem->node->value_type != JSON_VALUE_STRING) {
+		return JSON_GET_BAD_TYPE;
+	}
+
+	*out = elem->node->value.string;
+
+	return JSON_GET_VALID;
+}
+
+json_get_result json_get_string_check(json_object obj, string* out, string key,
+									  uint64_t min_len, uint64_t max_len) {
+	json_get_result ret = json_get_string(obj, out, key);
+	if (ret != JSON_GET_VALID) { return ret; }
+
+	if (out->len < min_len || out->len > max_len) {
+		LOG_ERR("%f isn't between %f and %f", out, min_len, max_len);
+		return JSON_GET_BAD_VALUE;
+	}
+
+	return JSON_GET_VALID;
 }

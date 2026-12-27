@@ -3,45 +3,6 @@
 #include <loaders/json_loader.h>
 #include <strings/string.h>
 
-typedef enum validate_result {
-	VALIDATE_ABSENT,	// No elem for key
-	VALIDATE_VALID,		// All good
-	VALIDATE_BAD_TYPE,	// Elem present but bad type
-	VALIDATE_BAD_VALUE, // Elem present but bad value
-} validate_result;
-
-validate_result validate_number(json_node_table ht, double* out, string key,
-								double min, double max) {
-	json_object_elem* elem = json_node_table_get(ht, key);
-	if (!elem) { return VALIDATE_ABSENT; }
-
-	if (elem->node->value_type != JSON_VALUE_NUMBER) {
-		return VALIDATE_BAD_TYPE;
-	}
-	double value = elem->node->value.number;
-	if (value < min || value > max) {
-		LOG_ERR("%f isn't between %f and %f", value, min, max);
-		return VALIDATE_BAD_VALUE;
-	}
-	*out = value;
-	return VALIDATE_VALID;
-}
-
-validate_result validate_string(json_node_table ht, string* out, string key,
-								uint64_t min_len) {
-	json_object_elem* elem = json_node_table_get(ht, key);
-	if (!elem) { return VALIDATE_ABSENT; }
-
-	if (elem->node->value_type != JSON_VALUE_STRING) {
-		return VALIDATE_BAD_TYPE;
-	}
-	if (elem->node->value.string.len < min_len) { return VALIDATE_BAD_VALUE; }
-
-	*out = elem->node->value.string;
-
-	return VALIDATE_VALID;
-}
-
 /**
  * [NOTE] Missing key isn't an error. Unexpected type/value is.
  */
@@ -53,26 +14,27 @@ bool _parse_platform(engine_config* out, json_node* node) {
 	if (!o.size) { return true; }
 
 	double value = 0;
-	validate_result v =
-		validate_number(o.nodes, &value, str("window_height"), 1.f, 6000.f);
-	if (v == VALIDATE_VALID) {
+	json_get_result v =
+		json_get_number_check(o, &value, str("window_height"), 1.f, 6000.f);
+	if (v == JSON_GET_VALID) {
+		ASSERT(value != 0);
 		out->window_size.height = value;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		return false;
 	}
 
-	v = validate_number(o.nodes, &value, str("window_width"), 1.f, 6000.f);
-	if (v == VALIDATE_VALID) {
+	v = json_get_number_check(o, &value, str("window_width"), 1.f, 6000.f);
+	if (v == JSON_GET_VALID) {
 		out->window_size.width = value;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		return false;
 	}
 
 	string s = {0};
-	v = validate_string(o.nodes, &s, str("window_title"), 1);
-	if (v == VALIDATE_VALID) {
+	v = json_get_string_check(o, &s, str("window_title"), 1, 64);
+	if (v == JSON_GET_VALID) {
 		out->window_title = s;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		return false;
 	}
 
@@ -89,25 +51,25 @@ bool _parse_memory(engine_config* out, json_node* node) {
 	double value = 0;
 	double max_mem = 64 * MEMORY_GIB;
 
-	validate_result v =
-		validate_number(o.nodes, &value, str("max_engine_bytes"), 8.f, max_mem);
-	if (v == VALIDATE_VALID) {
+	json_get_result v =
+		json_get_number_check(o, &value, str("max_engine_bytes"), 8.f, max_mem);
+	if (v == JSON_GET_VALID) {
 		out->max_engine_memory_bytes = value;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		return false;
 	}
 
-	v = validate_number(o.nodes, &value, str("max_game_bytes"), 8.f, max_mem);
-	if (v == VALIDATE_VALID) {
+	v = json_get_number_check(o, &value, str("max_game_bytes"), 8.f, max_mem);
+	if (v == JSON_GET_VALID) {
 		out->max_game_memory_bytes = value;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		return false;
 	}
 
-	v = validate_number(o.nodes, &value, str("max_frame_bytes"), 8.f, max_mem);
-	if (v == VALIDATE_VALID) {
+	v = json_get_number_check(o, &value, str("max_frame_bytes"), 8.f, max_mem);
+	if (v == JSON_GET_VALID) {
 		out->max_frame_memory_bytes = value;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		return false;
 	}
 
@@ -124,27 +86,27 @@ bool _parse_game(engine_config* out, json_node* node) {
 
 	double value = 0;
 
-	validate_result v =
-		validate_number(o.nodes, &value, str("resolution_width"), 1.f, 6000.f);
-	if (v == VALIDATE_VALID) {
+	json_get_result v =
+		json_get_number_check(o, &value, str("resolution_width"), 1.f, 6000.f);
+	if (v == JSON_GET_VALID) {
 		out->game_width = value;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		LOG_ERR("invalid width");
 		return false;
 	}
 
-	v = validate_number(o.nodes, &value, str("resolution_height"), 1.f, 6000.f);
-	if (v == VALIDATE_VALID) {
+	v = json_get_number_check(o, &value, str("resolution_height"), 1.f, 6000.f);
+	if (v == JSON_GET_VALID) {
 		out->game_height = value;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		LOG_ERR("invalid height");
 		return false;
 	}
 
-	v = validate_number(o.nodes, &value, str("timestep_seconds"), 1, 360);
-	if (v == VALIDATE_VALID) {
+	v = json_get_number_check(o, &value, str("timestep_seconds"), 1, 360);
+	if (v == JSON_GET_VALID) {
 		out->game_timestep_s = 1.f / value;
-	} else if (v > VALIDATE_VALID) {
+	} else if (v > JSON_GET_VALID) {
 		LOG_ERR("invalid timestep");
 		return false;
 	}
