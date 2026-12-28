@@ -74,17 +74,23 @@ typedef enum json_get_result {
 } json_get_result;
 
 LIB_EXPORT json_get_result json_get_number(json_object obj, double* out,
-											 string key);
+										   string key);
 
 LIB_EXPORT json_get_result json_get_number_check(json_object obj, double* out,
-												   string key, double min,
-												   double max);
+												 string key, double min,
+												 double max);
 
 LIB_EXPORT json_get_result json_get_string(json_object obj, string* out,
-											 string key);
+										   string key);
 
 LIB_EXPORT json_get_result json_get_string_check(json_object obj, string* out,
-												   string key, uint64_t min_len,
-												   uint64_t max_len);
+												 string key, uint64_t min_len,
+												 uint64_t max_len);
+
+LIB_EXPORT json_get_result json_get_array(json_object obj, json_array* out,
+										  string key);
+
+LIB_EXPORT json_get_result json_get_object(json_object obj, json_object* out,
+										   string key);
 
 #endif // !JSON_LOADER_H

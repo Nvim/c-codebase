@@ -732,3 +732,33 @@ json_get_result json_get_string_check(json_object obj, string* out, string key,
 
 	return JSON_GET_VALID;
 }
+
+json_get_result json_get_array(json_object obj, json_array* out, string key) {
+	json_node_table ht = obj.nodes;
+	if (!obj.size || !ht.raw) { return JSON_GET_ABSENT; }
+
+	json_object_elem* elem = json_node_table_get(ht, key);
+	if (!elem) { return JSON_GET_ABSENT; }
+
+	if (elem->node->value_type != JSON_VALUE_ARRAY) {
+		return JSON_GET_BAD_TYPE;
+	}
+
+	*out = elem->node->value.array;
+	return JSON_GET_VALID;
+}
+
+json_get_result json_get_object(json_object obj, json_object* out, string key) {
+	json_node_table ht = obj.nodes;
+	if (!obj.size || !ht.raw) { return JSON_GET_ABSENT; }
+
+	json_object_elem* elem = json_node_table_get(ht, key);
+	if (!elem) { return JSON_GET_ABSENT; }
+
+	if (elem->node->value_type != JSON_VALUE_OBJECT) {
+		return JSON_GET_BAD_TYPE;
+	}
+
+	*out = elem->node->value.object;
+	return JSON_GET_VALID;
+}
