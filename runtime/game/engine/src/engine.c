@@ -159,24 +159,124 @@ camera_2d_handle engine_camera_get_default(void) {
 	return _state->renderer->default_camera_handle;
 }
 
+typedef struct texture_atlas_json {
+	string file_name;
+	vec2 sprite_count;
+	uint32_t first_sprite; // optional, defaults to 0
+} texture_atlas_json;
+
+static bool _parse_texture_atlas(texture_atlas_json* out, path atlas_path,
+								 scratch_arena scratch) {
+	json_node* node = load_json(_state->frame_arena, scratch.arena, atlas_path);
+	if (node->value_type != JSON_VALUE_OBJECT) {
+		LOG_ERR("invalid json: expected object but got something else");
+		return false;
+	}
+
+	/* [NOTE]: json parser holds only doubles, need to cast double -> float
+	 * for vec2
+	 */
+	double x = 0;
+	double y = 0;
+	double first_sprite = 0;
+	string image_file_name;
+	json_object sprite_count_obj;
+
+	json_get_result get =
+		json_get_string(node->value.object, &image_file_name, str("file"));
+	if (get != JSON_GET_VALID) {
+		LOG_ERR("couldn't get 'file' in atlas: %d", get);
+		return false;
+	}
+
+	get = json_get_object(node->value.object, &sprite_count_obj,
+						  str("sprite_count"));
+	if (get != JSON_GET_VALID) {
+		LOG_ERR("couldn't get 'sprite_count' in atlas: %d", get);
+		return false;
+	}
+
+	get = json_get_number_check(sprite_count_obj, &x, str("x"), 1, 1024);
+	if (get != JSON_GET_VALID) {
+		LOG_ERR("couldn't get 'sprite_count.x' in atlas: %d", get);
+		return false;
+	}
+
+	get = json_get_number_check(sprite_count_obj, &y, str("y"), 1, 1024);
+	if (get != JSON_GET_VALID) {
+		LOG_ERR("couldn't get 'sprite_count.y' in atlas: %d", get);
+		return false;
+	}
+
+	// [NOTE]: first_sprite is the only optional field
+	get = json_get_number_check(node->value.object, &first_sprite,
+								str("first_sprite"), 0, x * y - 1);
+	if (get > JSON_GET_VALID) {
+		LOG_ERR("couldn't get 'first_sprite' in atlas: %d", get);
+		return false;
+	}
+
+	out->sprite_count = (vec2){{x, y}};
+	out->first_sprite = first_sprite;
+	out->file_name = image_file_name;
+
+	return true;
+}
+
 texture_handle engine_texture_create(path path) {
+	texture_handle ret = (texture_handle){0};
 	renderer* renderer = _state->renderer;
 
 	scratch_arena scratch;
 	ASSERT(arena_get_scratch(NULL, &scratch));
+
+	string ext;
+	if (!path_get_extension(path, &ext)) {
+		LOG_ERR("couldn't get image file type");
+		return ret;
+	}
+
+	bool is_atlas = string_compare(str("atlas"), ext);
+	ASSERT(is_atlas);
+
+	if (!is_atlas && !string_compare(str("qoi"), ext)) {
+		LOG_ERR("unsupported image file type");
+		return ret;
+	}
 
 	string base_path = str("game_assets");
 	string full_path;
 	if (!path_join(_state->frame_arena, scratch.arena, base_path, path,
 				   &full_path)) {
 		LOG_ERR("couldn't create texture path");
-		return (texture_handle){0};
+		arena_clear_scratch(scratch);
+		return ret;
+	}
+
+	texture_atlas_json atlas_info = {0};
+	atlas_info.sprite_count = (vec2){{1, 1}};
+	if (is_atlas) {
+
+		if (!_parse_texture_atlas(&atlas_info, full_path, scratch)) {
+			LOG_ERR("couldn't parse atlas file");
+			arena_clear_scratch(scratch);
+			return ret;
+		}
+
+		// Recreate full path based on actual image file
+		if (!path_join(_state->frame_arena, scratch.arena, base_path,
+					   atlas_info.file_name, &full_path)) {
+			LOG_ERR("couldn't create texture path from atlas file");
+			arena_clear_scratch(scratch);
+			return ret;
+		}
 	}
 
 	image_read_result img_read =
 		load_qoi(_state->frame_arena, scratch.arena, full_path, false);
 	if (!img_read.ok) {
 		LOG_ERR("couldn't load image from file");
+		arena_clear_scratch(scratch);
 		return (texture_handle){0};
 	}
 
@@ -187,8 +287,8 @@ texture_handle engine_texture_create(path path) {
 	{
 		ci.name = name;
 		ci.type = GPU_IMAGE_TYPE_2D;
-		ci.sprite_count = (vec2){{3, 1}}; // TODO: don't hardcode
-		ci.current_sprite = 1;
+		ci.sprite_count = atlas_info.sprite_count;
+		ci.current_sprite = atlas_info.first_sprite;
 		ci.data = (gpu_image_data_payload){
 			.width = img_read.width,
 			.height = img_read.height,

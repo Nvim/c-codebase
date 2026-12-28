@@ -66,8 +66,7 @@ static bool game_init(engine_api const* engine_api, arena_t* game_arena) {
 
 	cam_props.position = (vec2){.x = 157.f, .y = 87.f};
 	_state->camera_player = engine_api->camera_create(cam_props);
-	_state->player_texture =
-		engine_api->texture_create(str("player_atlas.qoi"));
+	_state->player_texture = engine_api->texture_create(str("player.atlas"));
 	ensure_handle(_state->player_texture.handle);
 
 	_state->focus_center = false;

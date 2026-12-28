@@ -1,6 +1,7 @@
 vim.filetype.add({
   extension = {
     h = "c",
+	atlas = "json",
   },
 })
 
