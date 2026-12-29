@@ -1,7 +1,7 @@
 {
 	"file": "player.qoi",
 	"sprite_count": {
-		"x": 3,
+		"x": 4,
 		"y": 1
 	},
 	"first_sprite": 0

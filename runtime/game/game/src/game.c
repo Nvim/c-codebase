@@ -112,10 +112,10 @@ static bool game_update(double delta) {
 	_state->player_pos = vec2_add(_state->player_pos, _state->player_velocity);
 	uint32_t player_sprite_idx = 0;
 	switch (_state->player_dir) {
-	case UP: player_sprite_idx = 0; break;
 	case DOWN: player_sprite_idx = 0; break;
-	case LEFT: player_sprite_idx = 2; break;
 	case RIGHT: player_sprite_idx = 1; break;
+	case LEFT: player_sprite_idx = 2; break;
+	case UP: player_sprite_idx = 3; break;
 	};
 	_state->engine_ptr->texture_set_sprite(_state->player_texture,
 										   player_sprite_idx);
